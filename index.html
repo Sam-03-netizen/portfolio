@@ -1,0 +1,1513 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SAMRIDDHI BHOWMIK // Orbital Techfest Portfolio</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Orbitron, Space Grotesk, JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Orbitron:wght@600;700;800;900&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            void: '#03050a',
+            panel: '#080c17',
+            cyan: '#00f0ff',
+            violet: '#8b5cf6',
+            amber: '#ffb800',
+            emerald: '#00ff88',
+          },
+          fontFamily: {
+            display: ['Orbitron', 'sans-serif'],
+            sans: ['Space Grotesk', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    :root {
+      --bg: #03050a;
+      --cyan: #00f0ff;
+      --violet: #8b5cf6;
+      --amber: #ffb800;
+      --emerald: #00ff88;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      background-color: var(--bg);
+      color: #e2e8f0;
+      font-family: 'Space Grotesk', sans-serif;
+      overflow-x: hidden;
+    }
+
+    /* Hide native cursor only on fine pointer (desktop) devices */
+    @media (hover: hover) and (pointer: fine) {
+      body, a, button, input, select, .interactive-el {
+        cursor: none !important;
+      }
+    }
+
+    /* Nebula + subtle grid backdrop */
+    .nebula-bg {
+      background-image:
+        radial-gradient(circle at 18% 20%, rgba(139, 92, 246, 0.14), transparent 40%),
+        radial-gradient(circle at 82% 28%, rgba(0, 240, 255, 0.12), transparent 42%),
+        radial-gradient(circle at 50% 85%, rgba(255, 184, 0, 0.08), transparent 45%),
+        linear-gradient(to right, rgba(0, 240, 255, 0.035) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(0, 240, 255, 0.035) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 100% 100%, 56px 56px, 56px 56px;
+    }
+
+    /* Subtle CRT scanlines */
+    .scanlines::after {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background: repeating-linear-gradient(
+        0deg,
+        rgba(0, 0, 0, 0.09) 0px,
+        rgba(0, 0, 0, 0.09) 1px,
+        transparent 1px,
+        transparent 3px
+      );
+      pointer-events: none;
+      z-index: 45;
+    }
+
+    /* Fullscreen Orbital Canvas & Matrix Overlay */
+    #orbital-canvas, #matrix-canvas, #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+    #orbital-canvas { z-index: 0; }
+    #matrix-canvas { z-index: 1; opacity: 0; transition: opacity 0.45s ease; }
+    #matrix-canvas.active { opacity: 0.45; }
+    #confetti-canvas { z-index: 90; }
+
+    /* Custom Targeting Reticle Cursor */
+    #reticle-dot, #reticle-ring {
+      position: fixed;
+      top: 0;
+      left: 0;
+      pointer-events: none;
+      z-index: 100;
+      transform: translate(-50%, -50%);
+      display: none;
+    }
+    @media (hover: hover) and (pointer: fine) {
+      #reticle-dot, #reticle-ring { display: block; }
+    }
+    #reticle-dot {
+      width: 6px;
+      height: 6px;
+      background: var(--cyan);
+      border-radius: 9999px;
+      box-shadow: 0 0 10px var(--cyan);
+    }
+    #reticle-ring {
+      width: 34px;
+      height: 34px;
+      border: 1.5px solid rgba(0, 240, 255, 0.65);
+      border-radius: 9999px;
+      transition: width 0.2s ease, height 0.2s ease, border-color 0.2s ease, border-radius 0.2s ease, transform 0.06s linear;
+    }
+    #reticle-ring::before, #reticle-ring::after {
+      content: "";
+      position: absolute;
+      background: var(--cyan);
+      opacity: 0.7;
+    }
+    #reticle-ring::before {
+      width: 1px; height: 8px; top: -5px; left: 50%; transform: translateX(-50%);
+    }
+    #reticle-ring::after {
+      width: 8px; height: 1px; left: -5px; top: 50%; transform: translateY(-50%);
+    }
+    #reticle-ring.hovering {
+      width: 50px;
+      height: 50px;
+      border-color: var(--amber);
+      border-radius: 10px;
+      box-shadow: 0 0 18px rgba(255, 184, 0, 0.35);
+    }
+
+    /* HUD Glass Card with corner brackets & spotlight */
+    .hud-card {
+      position: relative;
+      background: rgba(8, 12, 23, 0.76);
+      border: 1px solid rgba(0, 240, 255, 0.16);
+      backdrop-filter: blur(14px);
+      overflow: hidden;
+      transition: border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+    .hud-card::before, .hud-card::after {
+      content: "";
+      position: absolute;
+      width: 12px;
+      height: 12px;
+      pointer-events: none;
+      z-index: 2;
+      transition: all 0.25s ease;
+    }
+    .hud-card::before {
+      top: -1px; left: -1px;
+      border-top: 2px solid var(--cyan);
+      border-left: 2px solid var(--cyan);
+    }
+    .hud-card::after {
+      bottom: -1px; right: -1px;
+      border-bottom: 2px solid var(--cyan);
+      border-right: 2px solid var(--cyan);
+    }
+    .hud-card:hover {
+      border-color: rgba(0, 240, 255, 0.52);
+      box-shadow: 0 0 32px rgba(0, 240, 255, 0.14);
+    }
+    .hud-card:hover::before, .hud-card:hover::after {
+      width: 22px; height: 22px;
+      border-color: var(--amber);
+    }
+
+    /* Mouse-tracking spotlight overlay on tilt cards */
+    .tilt-card {
+      transform-style: preserve-3d;
+      will-change: transform;
+    }
+    .spotlight {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.3s ease;
+      background: radial-gradient(320px circle at var(--mx, 50%) var(--my, 50%), rgba(0, 240, 255, 0.16), transparent 65%);
+      z-index: 1;
+    }
+    .tilt-card:hover .spotlight { opacity: 1; }
+
+    /* Glitch Headline */
+    .glitch {
+      position: relative;
+      display: inline-block;
+    }
+    .glitch::before, .glitch::after {
+      content: attr(data-text);
+      position: absolute;
+      top: 0; left: 0; width: 100%; height: 100%;
+      opacity: 0.75;
+    }
+    .glitch::before {
+      color: var(--cyan);
+      z-index: -1;
+      animation: glitch-a 3.4s infinite linear alternate-reverse;
+    }
+    .glitch::after {
+      color: var(--violet);
+      z-index: -2;
+      animation: glitch-b 2.8s infinite linear alternate-reverse;
+    }
+    @keyframes glitch-a {
+      0%, 91%, 100% { transform: translate(0); clip-path: inset(0 0 0 0); }
+      93% { transform: translate(-3px, 1px); clip-path: inset(15% 0 55% 0); }
+      96% { transform: translate(3px, -1px); clip-path: inset(60% 0 12% 0); }
+    }
+    @keyframes glitch-b {
+      0%, 89%, 100% { transform: translate(0); clip-path: inset(0 0 0 0); }
+      92% { transform: translate(3px, 2px); clip-path: inset(45% 0 22% 0); }
+      97% { transform: translate(-2px, -2px); clip-path: inset(10% 0 70% 0); }
+    }
+
+    /* Magnetic Button smooth return */
+    .magnetic-btn {
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    /* Scroll reveal */
+    .reveal {
+      opacity: 0;
+      transform: translateY(28px);
+      transition: opacity 0.7s ease, transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .reveal.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Sliding Sector Tab Active State */
+    .sector-tab.active {
+      color: #03050a;
+      border-color: var(--cyan);
+      background: linear-gradient(135deg, #00f0ff, #5eead4);
+      box-shadow: 0 0 18px rgba(0, 240, 255, 0.45);
+    }
+
+    /* Blinking cursor */
+    .cursor-blink { animation: blink 1s step-end infinite; }
+    @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
+
+    /* Glow pulse for causal cascade nodes */
+    .node-hit {
+      border-color: #ff4d6d !important;
+      background: rgba(255, 77, 109, 0.18) !important;
+      box-shadow: 0 0 18px rgba(255, 77, 109, 0.55) !important;
+      color: #fff !important;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #03050a; }
+    ::-webkit-scrollbar-thumb {
+      background: linear-gradient(180deg, #00f0ff, #8b5cf6);
+      border-radius: 3px;
+    }
+  </style>
+</head>
+<body class="nebula-bg scanlines antialiased selection:bg-cyan/30 selection:text-cyan">
+
+  <!-- Canvases -->
+  <canvas id="orbital-canvas"></canvas>
+  <canvas id="matrix-canvas"></canvas>
+  <canvas id="confetti-canvas"></canvas>
+
+  <!-- Custom Reticle Cursor -->
+  <div id="reticle-dot"></div>
+  <div id="reticle-ring"></div>
+
+  <!-- BOOT SEQUENCE / PRELOADER OVERLAY -->
+  <div id="boot-overlay" class="fixed inset-0 z-[80] flex flex-col items-center justify-center bg-void px-6 transition-opacity duration-500">
+    <div class="w-full max-w-md rounded-2xl border border-cyan/30 bg-panel/90 p-7 shadow-[0_0_50px_rgba(0,240,255,0.18)]">
+      <div class="flex items-center justify-between font-mono text-[11px] text-cyan">
+        <span>KGP-STYLE // NEURAL BOOT</span>
+        <span id="boot-pct">0%</span>
+      </div>
+      <div id="boot-status" class="mt-3 font-display text-lg font-bold tracking-wider text-white">
+        INITIALIZING NEURAL CORE...
+      </div>
+      <div class="mt-4 h-2 w-full overflow-hidden rounded-full bg-void border border-cyan/20">
+        <div id="boot-bar" class="h-full w-0 bg-gradient-to-r from-cyan via-violet to-amber transition-all duration-75"></div>
+      </div>
+      <div id="boot-log" class="mt-4 h-16 overflow-hidden font-mono text-[11px] text-slate-400 space-y-1">
+        <div>&gt; Mounting orbital node graph...</div>
+      </div>
+      <div class="mt-5 flex justify-end">
+        <button id="skip-boot-btn" class="interactive-el rounded-lg border border-slate-700 px-3 py-1 font-mono text-[11px] text-slate-300 hover:border-cyan hover:text-cyan transition">
+          SKIP BOOT [ESC]
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN APP CONTAINER -->
+  <div class="relative z-10 flex min-h-screen flex-col">
+
+    <!-- FLOATING FIXED HUD HEADER -->
+    <header class="sticky top-0 z-30 border-b border-cyan/20 bg-void/75 backdrop-blur-xl">
+      <div class="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
+        <!-- Brand -->
+        <a href="#orbital" class="interactive-el flex items-center gap-2.5 group">
+          <div class="flex h-9 w-9 items-center justify-center rounded-lg border border-cyan/60 bg-cyan/10 font-display text-sm font-black text-cyan shadow-[0_0_15px_rgba(0,240,255,0.28)] group-hover:border-amber group-hover:text-amber transition">
+            SB
+          </div>
+          <div class="hidden sm:block leading-tight">
+            <div class="font-display text-xs font-bold tracking-widest text-white">SAMRIDDHI <span class="text-cyan">// KGP-STYLE</span></div>
+            <div class="font-mono text-[10px] text-slate-400">SECTOR: <span id="active-sector" class="text-amber">01_ORBITAL</span></div>
+          </div>
+        </a>
+
+        <!-- Desktop Orbital Nav -->
+        <nav class="hidden lg:flex items-center gap-5 font-mono text-[11px] tracking-wider text-slate-300">
+          <a href="#orbital" class="interactive-el hover:text-cyan transition">ORBITAL</a>
+          <a href="#arenas" class="interactive-el hover:text-cyan transition">ARENAS</a>
+          <a href="#constellation" class="interactive-el hover:text-cyan transition">SKILLS</a>
+          <a href="#mission-log" class="interactive-el hover:text-cyan transition">MISSION LOG</a>
+          <a href="#cli-section" class="interactive-el hover:text-cyan transition">CLI</a>
+          <a href="#comms" class="interactive-el hover:text-cyan transition">COMMS</a>
+        </nav>
+
+        <!-- Right HUD Controls -->
+        <div class="flex items-center gap-2 sm:gap-3">
+          <button id="sound-toggle" class="interactive-el inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-panel/90 px-2.5 py-1.5 font-mono text-[11px] text-slate-300 hover:border-cyan hover:text-cyan transition" title="Toggle Web Audio Sci-Fi SFX">
+            <span id="sound-dot" class="h-2 w-2 rounded-full bg-slate-500"></span>
+            <span id="sound-label" class="hidden sm:inline">SFX: OFF</span>
+          </button>
+
+          <div id="ist-clock" class="hidden md:block rounded-lg border border-cyan/25 bg-panel/90 px-2.5 py-1.5 font-mono text-[11px] text-cyan tabular-nums">
+            --:--:-- IST
+          </div>
+
+          <button onclick="openTerminalModal()" class="interactive-el rounded-lg border border-violet/60 bg-violet/20 px-3 py-1.5 font-mono text-[11px] font-semibold text-purple-200 hover:border-amber hover:text-amber transition">
+            &gt;_ TERMINAL
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- ================================================================ -->
+    <!-- 1. HERO: ORBITAL COMMAND CENTER                                  -->
+    <!-- ================================================================ -->
+    <section id="orbital" data-sector="01_ORBITAL" class="relative mx-auto flex min-h-[88vh] w-full max-w-7xl flex-col justify-center px-4 py-16 sm:px-6 lg:px-8">
+      <div class="max-w-4xl">
+        <div class="mb-5 inline-flex items-center gap-2 rounded-full border border-cyan/35 bg-cyan/10 px-3.5 py-1 font-mono text-[11px] text-cyan">
+          <span class="h-2 w-2 rounded-full bg-amber animate-pulse"></span>
+          <span>CLICK ANYWHERE TO FIRE SHOCKWAVE PULSE &bull; 2027 INTERNSHIPS OPEN</span>
+        </div>
+
+        <h1 class="font-display text-4xl font-black tracking-tight text-white sm:text-6xl lg:text-7xl leading-[1.03]">
+          <span class="glitch" data-text="SAMRIDDHI">SAMRIDDHI</span><br />
+          <span class="bg-gradient-to-r from-cyan via-white to-violet bg-clip-text text-transparent">BHOWMIK</span>
+        </h1>
+
+        <div class="mt-5 flex min-h-[32px] items-center gap-2 font-mono text-sm text-amber sm:text-lg">
+          <span class="text-cyan">$</span>
+          <span id="typewriter-text"></span>
+          <span class="inline-block h-5 w-2.5 bg-amber cursor-blink"></span>
+        </div>
+
+        <p class="mt-4 max-w-2xl text-sm leading-relaxed text-slate-300 sm:text-base">
+          Pursuing B.Sc. (Hons.) Computer Science at <span class="text-white font-semibold">BITS Pilani (9.30/10)</span> alongside the CS &amp; AI programme at <span class="text-white font-semibold">Scaler School of Technology</span>. Building causal simulation engines, real-time web platforms, fraud pipelines, and multilingual voice AI.
+        </p>
+
+        <!-- Magnetic Action CTAs -->
+        <div class="mt-8 flex flex-wrap items-center gap-4">
+          <a href="#arenas" class="magnetic-btn interactive-el inline-flex items-center gap-2 rounded-xl border border-cyan bg-cyan/15 px-6 py-3 font-mono text-xs sm:text-sm font-bold text-cyan shadow-[0_0_24px_rgba(0,240,255,0.28)] hover:bg-cyan hover:text-void">
+            <span>[ ENTER ARENA ]</span>
+          </a>
+          <button onclick="openTerminalModal()" class="magnetic-btn interactive-el inline-flex items-center gap-2 rounded-xl border border-violet/70 bg-violet/20 px-6 py-3 font-mono text-xs sm:text-sm font-bold text-purple-100 hover:border-amber hover:text-amber">
+            <span>[ INTERACTIVE TERMINAL ]</span>
+          </button>
+          <button onclick="copyToClipboard('bhowmik.medha@gmail.com', 'Email copied: bhowmik.medha@gmail.com')" class="magnetic-btn interactive-el inline-flex items-center gap-2 rounded-xl border border-slate-700 bg-panel/80 px-5 py-3 font-mono text-xs sm:text-sm text-slate-200 hover:border-emerald hover:text-emerald">
+            <span>[ COPY EMAIL ]</span>
+          </button>
+        </div>
+
+        <!-- Telemetry Counters -->
+        <div class="mt-12 grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
+          <div class="hud-card rounded-xl p-4">
+            <div class="font-mono text-[10px] uppercase tracking-widest text-slate-400">BITS Pilani CGPA</div>
+            <div class="mt-1 font-display text-2xl font-bold text-cyan">9.30<span class="text-xs text-slate-400">/10</span></div>
+          </div>
+          <div class="hud-card rounded-xl p-4">
+            <div class="font-mono text-[10px] uppercase tracking-widest text-slate-400">Flagship Arenas</div>
+            <div class="mt-1 font-display text-2xl font-bold text-white">07</div>
+          </div>
+          <div class="hud-card rounded-xl p-4">
+            <div class="font-mono text-[10px] uppercase tracking-widest text-slate-400">Kaggle Public AUC</div>
+            <div class="mt-1 font-display text-2xl font-bold text-amber">0.9365</div>
+            <div class="font-mono text-[10px] text-slate-400">Scaler CML 2026</div>
+          </div>
+          <div class="hud-card rounded-xl p-4">
+            <div class="font-mono text-[10px] uppercase tracking-widest text-slate-400">Hackathon Peak</div>
+            <div class="mt-1 font-display text-base font-bold text-emerald">FINALIST</div>
+            <div class="font-mono text-[10px] text-slate-400">Meta PyTorch OpenEnv</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- 2. FLAGSHIP ARENAS (PROJECTS + 3D TILT + LIVE DEMOS IN MODALS)   -->
+    <!-- ================================================================ -->
+    <section id="arenas" data-sector="02_ARENAS" class="mx-auto w-full max-w-7xl px-4 py-20 sm:px-6 lg:px-8 reveal">
+      <div class="mb-8 flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+        <div>
+          <div class="font-mono text-xs font-bold tracking-widest text-cyan">SECTOR 02 // COMPETITIONS &amp; BUILDS</div>
+          <h2 class="mt-1 font-display text-3xl font-black tracking-wide text-white sm:text-4xl">FLAGSHIP ARENAS</h2>
+          <p class="mt-1 font-mono text-xs text-slate-400">Click any card to launch its architecture dossier &amp; interactive simulator.</p>
+        </div>
+
+        <!-- Sector Filter Tabs -->
+        <div class="flex flex-wrap gap-2 font-mono text-[11px] font-semibold">
+          <button data-sector-filter="ALL" class="sector-tab interactive-el active rounded-lg border border-slate-700 bg-panel px-4 py-2 text-slate-300 transition">ALL (7)</button>
+          <button data-sector-filter="AI / ML" class="sector-tab interactive-el rounded-lg border border-slate-700 bg-panel px-4 py-2 text-slate-300 transition">AI / ML</button>
+          <button data-sector-filter="VOICE & AGENTS" class="sector-tab interactive-el rounded-lg border border-slate-700 bg-panel px-4 py-2 text-slate-300 transition">VOICE &amp; AGENTS</button>
+          <button data-sector-filter="FULL-STACK" class="sector-tab interactive-el rounded-lg border border-slate-700 bg-panel px-4 py-2 text-slate-300 transition">FULL-STACK</button>
+        </div>
+      </div>
+
+      <!-- Kaggle Highlight Banner -->
+      <div class="hud-card mb-8 flex flex-col items-start justify-between gap-4 rounded-2xl border-amber/35 p-5 sm:flex-row sm:items-center">
+        <div>
+          <div class="inline-flex items-center gap-2 font-mono text-[11px] font-bold text-amber">
+            <span>&#9733; KAGGLE BENCHMARK</span>
+            <span class="rounded bg-amber/15 px-2 py-0.5 text-[10px]">2026</span>
+          </div>
+          <h3 class="mt-1 font-display text-base font-bold text-white sm:text-lg">Scaler CML — Will This Session Convert?</h3>
+          <p class="text-xs text-slate-300 sm:text-sm">Ensembled CatBoost, XGBoost, and LightGBM tabular pipelines for session conversion prediction.</p>
+        </div>
+        <div class="shrink-0 rounded-xl border border-amber/40 bg-amber/10 px-4 py-2 text-center">
+          <div class="font-mono text-[10px] text-amber">PUBLIC ROC-AUC</div>
+          <div class="font-display text-xl font-black text-white">0.9365</div>
+        </div>
+      </div>
+
+      <!-- 3D Tilt Project Grid -->
+      <div id="arenas-grid" class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3"></div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- 3. INTERACTIVE SKILL CONSTELLATION                               -->
+    <!-- ================================================================ -->
+    <section id="constellation" data-sector="03_SKILLS" class="mx-auto w-full max-w-7xl px-4 py-20 sm:px-6 lg:px-8 reveal">
+      <div class="mb-10">
+        <div class="font-mono text-xs font-bold tracking-widest text-cyan">SECTOR 03 // INTERACTIVE MATRIX</div>
+        <h2 class="mt-1 font-display text-3xl font-black tracking-wide text-white sm:text-4xl">SKILL CONSTELLATION</h2>
+        <p class="mt-1 font-mono text-xs text-slate-400">Select a domain node to illuminate connected technologies and linked arenas.</p>
+      </div>
+
+      <div class="grid gap-6 lg:grid-cols-12">
+        <!-- Domain Selector Buttons -->
+        <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:col-span-5 lg:grid-cols-1" id="skill-domains"></div>
+
+        <!-- Illuminated Panel -->
+        <div class="hud-card flex flex-col justify-between rounded-2xl p-6 sm:p-8 lg:col-span-7">
+          <div>
+            <div class="flex items-center justify-between gap-2">
+              <span id="active-domain-tag" class="rounded border border-cyan/40 bg-cyan/10 px-2.5 py-1 font-mono text-[11px] font-bold text-cyan">DOMAIN // AI &amp; ML</span>
+              <span id="active-domain-count" class="font-mono text-xs text-slate-400">0 NODES</span>
+            </div>
+            <h3 id="active-domain-title" class="mt-4 font-display text-2xl font-bold text-white">AI / ML &amp; Agentic Systems</h3>
+            <p id="active-domain-desc" class="mt-2 text-sm text-slate-300"></p>
+
+            <div class="mt-6 font-mono text-[11px] uppercase tracking-widest text-amber">// ACTIVE TECHNOLOGIES</div>
+            <div id="active-domain-skills" class="mt-3 flex flex-wrap gap-2"></div>
+          </div>
+
+          <div class="mt-8 border-t border-slate-800 pt-5">
+            <div class="font-mono text-[11px] uppercase tracking-widest text-cyan">// DEPLOYED IN ARENAS</div>
+            <div id="active-domain-projects" class="mt-3 flex flex-wrap gap-2"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- 4. MISSION LOG / TIMELINE                                        -->
+    <!-- ================================================================ -->
+    <section id="mission-log" data-sector="04_LOG" class="mx-auto w-full max-w-7xl px-4 py-20 sm:px-6 lg:px-8 reveal">
+      <div class="mb-10">
+        <div class="font-mono text-xs font-bold tracking-widest text-cyan">SECTOR 04 // CHRONOLOGY</div>
+        <h2 class="mt-1 font-display text-3xl font-black tracking-wide text-white sm:text-4xl">MISSION LOG</h2>
+      </div>
+
+      <div class="relative ml-3 border-l-2 border-cyan/30 pl-7 space-y-6 sm:ml-6 sm:pl-9" id="timeline-container"></div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- 5. EMBEDDED HACKER CLI TERMINAL                                  -->
+    <!-- ================================================================ -->
+    <section id="cli-section" data-sector="05_CLI" class="mx-auto w-full max-w-7xl px-4 py-20 sm:px-6 lg:px-8 reveal">
+      <div class="mb-8">
+        <div class="font-mono text-xs font-bold tracking-widest text-cyan">SECTOR 05 // DIRECT SHELL</div>
+        <h2 class="mt-1 font-display text-3xl font-black tracking-wide text-white sm:text-4xl">HACKER CLI TERMINAL</h2>
+      </div>
+      <div id="embedded-terminal-mount"></div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- 6. COMMS / FOOTER                                                -->
+    <!-- ================================================================ -->
+    <footer id="comms" data-sector="06_COMMS" class="mx-auto w-full max-w-7xl px-4 pt-12 pb-20 sm:px-6 lg:px-8 reveal">
+      <div class="hud-card rounded-3xl p-8 text-center sm:p-12">
+        <div class="font-mono text-xs font-bold tracking-widest text-amber">SECTOR 06 // ESTABLISH UPLINK</div>
+        <h2 class="mt-3 font-display text-3xl font-black text-white sm:text-4xl">TRANSMIT TO <span class="text-cyan">SAMRIDDHI</span></h2>
+        <p class="mx-auto mt-3 max-w-xl text-sm text-slate-300 sm:text-base">
+          Seeking 2027 internships in AI/ML, Software Engineering, and Full-Stack Development. Open to hybrid roles in Bengaluru or remote teams worldwide.
+        </p>
+
+        <div class="mt-8 flex flex-wrap items-center justify-center gap-4">
+          <button onclick="copyToClipboard('bhowmik.medha@gmail.com', 'Email copied to clipboard!')" class="magnetic-btn interactive-el inline-flex items-center gap-2 rounded-xl border border-cyan bg-cyan/15 px-5 py-3 font-mono text-xs sm:text-sm text-cyan hover:bg-cyan hover:text-void">
+            <span>bhowmik.medha@gmail.com</span>
+            <span class="text-[10px] opacity-80">[COPY]</span>
+          </button>
+          <button onclick="copyToClipboard('+91-7501720750', 'Phone copied to clipboard!')" class="magnetic-btn interactive-el inline-flex items-center gap-2 rounded-xl border border-emerald/60 bg-emerald/10 px-5 py-3 font-mono text-xs sm:text-sm text-emerald hover:bg-emerald hover:text-void">
+            <span>+91-7501720750</span>
+            <span class="text-[10px] opacity-80">[COPY]</span>
+          </button>
+          <a href="https://www.linkedin.com/in/samriddhi-bhowmik-1079a8368" target="_blank" rel="noopener noreferrer" class="magnetic-btn interactive-el inline-flex items-center gap-2 rounded-xl border border-violet/70 bg-violet/20 px-5 py-3 font-mono text-xs sm:text-sm text-purple-100 hover:border-amber hover:text-amber">
+            <span>LINKEDIN &nearr;</span>
+          </a>
+          <a href="https://github.com/Sam-03-netizen" target="_blank" rel="noopener noreferrer" class="magnetic-btn interactive-el inline-flex items-center gap-2 rounded-xl border border-slate-700 bg-panel px-5 py-3 font-mono text-xs sm:text-sm text-slate-200 hover:border-cyan hover:text-cyan">
+            <span>GITHUB &nearr;</span>
+          </a>
+        </div>
+      </div>
+
+      <div class="mt-8 flex flex-col items-center justify-between gap-2 border-t border-slate-800/80 pt-6 font-mono text-[11px] text-slate-500 sm:flex-row">
+        <div>&copy; 2026 Samriddhi Bhowmik // Inspired by IIT Kharagpur's Kshitij Techfest</div>
+        <div>SYSTEM: <span class="text-emerald">NOMINAL</span> &bull; SFX: <span id="footer-sfx">OFF</span></div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- ================================================================ -->
+  <!-- PROJECT DETAIL + LIVE INTERACTIVE DEMO MODAL                     -->
+  <!-- ================================================================ -->
+  <div id="arena-modal" class="fixed inset-0 z-[70] hidden items-center justify-center bg-void/85 p-4 backdrop-blur-md">
+    <div class="hud-card relative max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-2xl border border-cyan/50 p-6 sm:p-8 shadow-[0_0_60px_rgba(0,240,255,0.2)]">
+      <button onclick="closeArenaModal()" aria-label="Close modal" class="interactive-el absolute right-4 top-4 rounded-lg border border-slate-700 bg-void p-2 text-slate-300 hover:border-amber hover:text-amber transition">
+        <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+      </button>
+      <div id="arena-modal-body"></div>
+    </div>
+  </div>
+
+  <!-- ================================================================ -->
+  <!-- TERMINAL MODAL                                                   -->
+  <!-- ================================================================ -->
+  <div id="terminal-modal" class="fixed inset-0 z-[75] hidden items-center justify-center bg-void/85 p-4 backdrop-blur-md">
+    <div class="w-full max-w-3xl">
+      <div class="mb-2 flex justify-end">
+        <button onclick="closeTerminalModal()" class="interactive-el rounded-lg border border-slate-700 bg-panel px-3 py-1 font-mono text-xs text-slate-300 hover:border-amber hover:text-amber">CLOSE [ESC]</button>
+      </div>
+      <div id="modal-terminal-mount"></div>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toast" class="fixed bottom-6 right-6 z-[95] translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+    <div class="flex items-center gap-2 rounded-xl border border-emerald/60 bg-panel/95 px-4 py-3 font-mono text-xs text-emerald shadow-[0_0_24px_rgba(0,255,136,0.28)]">
+      <span class="h-2 w-2 rounded-full bg-emerald"></span>
+      <span id="toast-msg">Copied!</span>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. WEB AUDIO API — SYNTHESIZED SCI-FI SFX (NO EXTERNAL FILES)
+    // =========================================================================
+    let audioCtx = null;
+    let sfxEnabled = false;
+
+    function ensureAudio() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
+    }
+
+    function playTone(freq = 600, endFreq = 900, duration = 0.08, type = 'sine', vol = 0.04) {
+      if (!sfxEnabled) return;
+      try {
+        ensureAudio();
+        if (!audioCtx) return;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(Math.max(40, endFreq), audioCtx.currentTime + duration);
+        gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      } catch (e) {}
+    }
+
+    function sfxHover() { playTone(520, 760, 0.045, 'triangle', 0.02); }
+    function sfxClick() { playTone(880, 420, 0.075, 'square', 0.025); }
+    function sfxBoot()  { playTone(180, 620, 0.28, 'sine', 0.04); }
+
+    function toggleSFX() {
+      sfxEnabled = !sfxEnabled;
+      const dot = document.getElementById('sound-dot');
+      const label = document.getElementById('sound-label');
+      const footer = document.getElementById('footer-sfx');
+      if (sfxEnabled) {
+        ensureAudio();
+        dot.className = 'h-2 w-2 rounded-full bg-emerald animate-pulse';
+        label.textContent = 'SFX: ON';
+        footer.textContent = 'ON';
+        sfxBoot();
+        showToast('Web Audio SFX enabled');
+      } else {
+        dot.className = 'h-2 w-2 rounded-full bg-slate-500';
+        label.textContent = 'SFX: OFF';
+        footer.textContent = 'OFF';
+        showToast('Web Audio SFX muted');
+      }
+      return sfxEnabled;
+    }
+
+    document.getElementById('sound-toggle').addEventListener('click', toggleSFX);
+
+    // =========================================================================
+    // 2. DATA: PROJECTS, SKILL CONSTELLATION, MISSION LOG
+    // =========================================================================
+    const PROJECTS = [
+      {
+        id: 'project-domino',
+        title: 'Project Domino',
+        subtitle: 'Causal Supply-Chain Disruption Simulator',
+        sector: 'AI / ML',
+        badge: 'CAUSAL ML • GRPO RL',
+        badgeClass: 'text-cyan border-cyan/40 bg-cyan/10',
+        summary: 'Interactive causal cascade simulator built over IMF PortWatch trade data using NOTEARS DAG discovery and GRPO-trained Qwen2.5-3B.',
+        highlights: [
+          'Derived causal shipping graph with NOTEARS to trace upstream-to-downstream disruption cascades.',
+          'Experimented with GRPO-based reinforcement learning on Qwen2.5-3B to reason about root causes.',
+          'Shipped an interactive Gradio simulation workspace on Hugging Face Spaces.'
+        ],
+        stack: ['Python', 'Gradio', 'NOTEARS', 'GRPO', 'Qwen2.5-3B', 'Hugging Face'],
+        demoType: 'domino',
+        links: [
+          { label: 'LIVE SPACE', url: 'https://huggingface.co/spaces/Sarang-03-ari/Project_Domino_12', style: 'cyan' },
+          { label: 'HF FILES', url: 'https://huggingface.co/spaces/Sarang-03-ari/Project_Domino_12/tree/main', style: 'slate' }
+        ]
+      },
+      {
+        id: 'fraud-spike',
+        title: 'Fraud-Spike',
+        subtitle: 'Coordinated Card-Testing Detection',
+        sector: 'AI / ML',
+        badge: 'SYNTHETIC: 0.9952 PR-AUC',
+        badgeClass: 'text-amber border-amber/40 bg-amber/10',
+        summary: 'Two-level detection pipeline pairing transaction-level LightGBM + SHAP with merchant-level burst alerting across 139,643 synthetic txns.',
+        highlights: [
+          'Strict time-based holdout evaluation on 139,643 synthetic transactions.',
+          'README-reported synthetic results: 99.7% precision, 95.7% recall, and 0.9952 PR-AUC.',
+          'Interactive SHAP explainability and Streamlit burst-monitoring dashboard.'
+        ],
+        stack: ['Python', 'LightGBM', 'SHAP', 'Pandas', 'scikit-learn', 'Streamlit'],
+        demoType: 'fraud',
+        links: [
+          { label: 'GITHUB REPO', url: 'https://github.com/Sam-03-netizen/Fraud-Spike', style: 'cyan' }
+        ]
+      },
+      {
+        id: 'green-route',
+        title: 'Green Route Optimizer',
+        subtitle: 'Sustainable Logistics OpenEnv',
+        sector: 'AI / ML',
+        badge: 'META PYTORCH OPENENV FINALIST',
+        badgeClass: 'text-emerald border-emerald/40 bg-emerald/10',
+        summary: 'Dockerized FastAPI benchmark environment for urban delivery with mixed electric/diesel fleets, battery constraints, and carbon penalties.',
+        highlights: [
+          'Stateful reset / step / state / grade APIs across three benchmark difficulty levels.',
+          'Models EV battery depletion, charging stops, and diesel CO₂ emission penalties.',
+          'Containerized with Docker and deployed on Hugging Face Spaces.'
+        ],
+        stack: ['Python', 'FastAPI', 'OpenEnv', 'Pydantic', 'Docker'],
+        demoType: 'green',
+        links: [
+          { label: 'LIVE SPACE', url: 'https://huggingface.co/spaces/Sarang-03-ari/green-route-optimizer', style: 'emerald' },
+          { label: 'GITHUB REPO', url: 'https://github.com/Sam-03-netizen/green-route-optimizer', style: 'slate' }
+        ]
+      },
+      {
+        id: 'bolo-khata',
+        title: 'Bolo Khata',
+        subtitle: 'Bilingual Voice-First Shop Assistant',
+        sector: 'VOICE & AGENTS',
+        badge: 'BENGALI / HINDI STT-TTS',
+        badgeClass: 'text-emerald border-emerald/40 bg-emerald/10',
+        summary: 'Voice-first retailer assistant integrating Gnani AI Prisma/Timbre speech with credit ledgers, billing, inventory, and demand forecasting.',
+        highlights: [
+          'End-to-end Bengali and Hindi voice-to-ledger billing pipeline.',
+          'Automatic partial-payment tracking and real-time stock updates in SQLite.',
+          'Statistical demand-forecasting module driven by recent sales history.'
+        ],
+        stack: ['Python', 'Flask', 'SQLite', 'JavaScript', 'Gnani AI'],
+        demoType: null,
+        links: [
+          { label: 'DEMO VIDEO', url: 'https://drive.google.com/file/d/13ZguTU3lj5aJykT5ASC7MoqsWi9JShdr/view?usp=sharing', style: 'emerald' },
+          { label: 'GITHUB REPO', url: 'https://github.com/Sam-03-netizen/bolo_khata', style: 'slate' }
+        ]
+      },
+      {
+        id: 'bhasha-setu',
+        title: 'BhashaSetu',
+        subtitle: 'Multilingual Voice-First Civic Assistant',
+        sector: 'VOICE & AGENTS',
+        badge: '4 INDIAN LANGUAGES',
+        badgeClass: 'text-cyan border-cyan/40 bg-cyan/10',
+        summary: 'Mobile-first civic complaint prototype supporting Bengali, Kannada, Hindi, and English for Kolkata & Bengaluru.',
+        highlights: [
+          'Accessible voice-first complaint capture designed for low-friction civic reporting.',
+          'Supports Bengali, Kannada, Hindi, and English workflows across Kolkata and Bengaluru.'
+        ],
+        stack: ['Voice AI', 'JavaScript', 'Mobile-First UI', 'Multilingual NLP'],
+        demoType: null,
+        links: []
+      },
+      {
+        id: 'hire-hub',
+        title: 'HireHub',
+        subtitle: 'Real-Time Recruitment Platform',
+        sector: 'FULL-STACK',
+        badge: 'SOCKET.IO + JWT COOKIES',
+        badgeClass: 'text-purple-200 border-violet/50 bg-violet/20',
+        summary: 'Two-sided job portal with httpOnly JWT cookies, role-based access, Cloudinary resume uploads, and live Socket.IO notifications.',
+        highlights: [
+          'Separate recruiter and candidate dashboards with live application status tracking.',
+          'Persistent real-time notifications powered by Socket.IO.',
+          'Secured with httpOnly JWT cookies and Express RBAC middleware.'
+        ],
+        stack: ['React', 'Redux Toolkit', 'Node.js', 'Express', 'MongoDB', 'Socket.IO'],
+        demoType: null,
+        links: [
+          { label: 'LIVE SITE', url: 'https://hirehub-ashy.vercel.app/', style: 'violet' },
+          { label: 'GITHUB REPO', url: 'https://github.com/Sam-03-netizen/hirehub', style: 'slate' }
+        ]
+      },
+      {
+        id: 'shop-kart',
+        title: 'ShopKart',
+        subtitle: 'Full-Stack E-Commerce Platform',
+        sector: 'FULL-STACK',
+        badge: 'RAZORPAY CHECKOUT',
+        badgeClass: 'text-amber border-amber/40 bg-amber/10',
+        summary: 'Full-stack e-commerce application with search, filters, cart, wishlist, order history, and verified Razorpay checkout.',
+        highlights: [
+          'Built with React 19, Vite, Tailwind CSS, Node.js, Express, and MongoDB.',
+          'Integrated Razorpay checkout with server-side payment signature verification.'
+        ],
+        stack: ['React 19', 'Vite', 'Tailwind CSS', 'Node.js', 'Express', 'MongoDB', 'Razorpay'],
+        demoType: null,
+        links: [
+          { label: 'LIVE SITE', url: 'https://shopkart-beryl.vercel.app/', style: 'amber' },
+          { label: 'GITHUB REPO', url: 'https://github.com/Sam-03-netizen/Shopkart', style: 'slate' }
+        ]
+      }
+    ];
+
+    const SKILL_DOMAINS = [
+      {
+        id: 'ai',
+        label: 'AI / ML & RL',
+        title: 'AI / ML & Agentic Systems',
+        desc: 'Applied machine learning, causal DAG discovery, reinforcement learning experimentation, and explainable tabular fraud/conversion pipelines.',
+        skills: ['Causal Inference (NOTEARS)', 'RL (GRPO)', 'LLM Agents', 'LightGBM', 'SHAP', 'scikit-learn', 'Feature Engineering', 'CatBoost / XGBoost'],
+        projects: ['Project Domino', 'Fraud-Spike', 'Green Route Optimizer', 'Scaler CML Kaggle']
+      },
+      {
+        id: 'voice',
+        label: 'Speech & Voice AI',
+        title: 'Multilingual Voice Pipelines',
+        desc: 'Low-friction STT/TTS interfaces tailored for Indian languages (Bengali, Hindi, Kannada, English) in retail and civic workflows.',
+        skills: ['Speech AI', 'Gnani AI Prisma / Timbre', 'STT / TTS Integration', 'Bilingual UX', 'Demand Forecasting'],
+        projects: ['Bolo Khata', 'BhashaSetu']
+      },
+      {
+        id: 'backend',
+        label: 'Backend & APIs',
+        title: 'Backend Services & OpenEnv',
+        desc: 'Stateful benchmark APIs, real-time WebSocket hubs, JWT cookie authentication, and payment verification flows.',
+        skills: ['FastAPI', 'Flask', 'Node.js', 'Express', 'REST APIs', 'Socket.IO', 'Pydantic', 'JWT Auth'],
+        projects: ['Green Route Optimizer', 'HireHub', 'ShopKart', 'Bolo Khata']
+      },
+      {
+        id: 'frontend',
+        label: 'Frontend & UI',
+        title: 'Responsive Interactive Interfaces',
+        desc: 'High-craft React applications, state management with Redux Toolkit, Tailwind CSS design systems, and Streamlit/Gradio demos.',
+        skills: ['React', 'React 19', 'Vite', 'Redux Toolkit', 'Tailwind CSS', 'HTML5', 'CSS3', 'Gradio / Streamlit'],
+        projects: ['HireHub', 'ShopKart', 'Project Domino', 'Fraud-Spike']
+      },
+      {
+        id: 'data',
+        label: 'Data, Ops & Languages',
+        title: 'Core Languages & Infrastructure',
+        desc: 'Foundational CS languages, relational and NoSQL databases, containerization, and model deployment on Hugging Face Spaces.',
+        skills: ['Python', 'JavaScript', 'Java', 'SQL', 'MongoDB', 'SQLite', 'Docker', 'Git / GitHub', 'Hugging Face Spaces'],
+        projects: ['All 7 Flagship Arenas']
+      }
+    ];
+
+    const TIMELINE = [
+      { date: '2026', tag: 'HONOUR', color: 'amber', title: 'Grand Finalist — Meta PyTorch OpenEnv Hackathon', org: 'Scaler School of Technology', desc: 'Built Green Route Optimizer with stateful reset/step/state/grade APIs across 3 benchmark difficulty tiers.' },
+      { date: 'JUL 2026 – AUG 2026', tag: 'EXPERIENCE', color: 'violet', title: 'AI Prompt Engineer & Data Annotator', org: 'Project Seal (Handshake AI)', desc: 'Evaluated, annotated, and refined complex LLM prompts and reasoning outputs for data quality.' },
+      { date: 'APR 2026 – OCT 2026', tag: 'EXPERIENCE', color: 'cyan', title: 'Mathematics Faculty Intern', org: 'Rapid Boom Educational Hub Pvt. Ltd.', desc: 'Delivered live & recorded math sessions, contributed to curriculum planning, and produced digital course content.' },
+      { date: '2025 – 2028', tag: 'EDUCATION', color: 'emerald', title: 'BITS Pilani — B.Sc. (Hons.) Computer Science', org: 'Online Programme • CGPA: 9.30 / 10', desc: 'Core CS coursework: DSA, OOP, Probability & Statistics, Discrete Math, Linear Algebra & Optimization, Computing Systems.' },
+      { date: '2025 – 2029', tag: 'EDUCATION', color: 'cyan', title: 'Scaler School of Technology — CS & AI', org: 'Bengaluru Campus', desc: 'Computer Networks, Classical ML, MERN Stack, Data Analytics, OS & Concurrency, DBMS.' },
+      { date: '2025 – PRESENT', tag: 'CULTURAL', color: 'violet', title: 'Volunteer & Performer — Inaugural Fest & Dance Club', org: 'Scaler School of Technology', desc: 'Coordinated choreography & stage execution; 2x Inter-School Bharatanatyam Winner & District-Level Second Place.' },
+      { date: '2024 / 2022', tag: 'SCHOOLING', color: 'amber', title: 'Academic Merit Awardee', org: 'Bharatiya Vidya Bhavan (Kolkata) & Don Bosco (Berhampore)', desc: 'Class XII CBSE: 91% (2024) | Class X ICSE: 95.80% (2022).' }
+    ];
+
+    // =========================================================================
+    // 3. BOOT SEQUENCE
+    // =========================================================================
+    const bootOverlay = document.getElementById('boot-overlay');
+    const bootBar = document.getElementById('boot-bar');
+    const bootPct = document.getElementById('boot-pct');
+    const bootStatus = document.getElementById('boot-status');
+    const bootLog = document.getElementById('boot-log');
+    let bootDone = false;
+    let bootTimer = null;
+
+    function finishBoot() {
+      if (bootDone) return;
+      bootDone = true;
+      if (bootTimer) clearInterval(bootTimer);
+      bootBar.style.width = '100%';
+      bootPct.textContent = '100%';
+      bootStatus.textContent = 'ACCESS GRANTED';
+      bootStatus.classList.add('text-emerald');
+      setTimeout(() => {
+        bootOverlay.classList.add('opacity-0', 'pointer-events-none');
+        setTimeout(() => bootOverlay.remove(), 500);
+      }, 260);
+    }
+
+    const bootMessages = [
+      '> Calibrating 3D orbital starfield...',
+      '> Loading 7 Flagship Arenas...',
+      '> Mounting interactive demo sandboxes...',
+      '> Establishing telemetry uplink...'
+    ];
+    let bootVal = 0;
+    let msgIdx = 0;
+    bootTimer = setInterval(() => {
+      bootVal += 4 + Math.random() * 6;
+      if (bootVal >= 100) {
+        finishBoot();
+        return;
+      }
+      bootBar.style.width = `${Math.floor(bootVal)}%`;
+      bootPct.textContent = `${Math.floor(bootVal)}%`;
+      if (msgIdx < bootMessages.length && bootVal > (msgIdx + 1) * 20) {
+        const line = document.createElement('div');
+        line.textContent = bootMessages[msgIdx++];
+        bootLog.appendChild(line);
+        bootLog.scrollTop = bootLog.scrollHeight;
+      }
+    }, 45);
+
+    document.getElementById('skip-boot-btn').addEventListener('click', () => { sfxClick(); finishBoot(); });
+
+    // =========================================================================
+    // 4. CUSTOM RETICLE CURSOR + MAGNETIC BUTTONS
+    // =========================================================================
+    const dot = document.getElementById('reticle-dot');
+    const ring = document.getElementById('reticle-ring');
+    let rx = -100, ry = -100, tx = -100, ty = -100;
+
+    window.addEventListener('mousemove', (e) => {
+      tx = e.clientX;
+      ty = e.clientY;
+      dot.style.left = `${tx}px`;
+      dot.style.top = `${ty}px`;
+    });
+
+    function animateReticle() {
+      rx += (tx - rx) * 0.16;
+      ry += (ty - ry) * 0.16;
+      ring.style.left = `${rx}px`;
+      ring.style.top = `${ry}px`;
+      requestAnimationFrame(animateReticle);
+    }
+    animateReticle();
+
+    function bindHoverEffects() {
+      document.querySelectorAll('a, button, input, .interactive-el').forEach(el => {
+        if (el.dataset.sfxBound) return;
+        el.dataset.sfxBound = '1';
+        el.addEventListener('mouseenter', () => {
+          ring.classList.add('hovering');
+          sfxHover();
+        });
+        el.addEventListener('mouseleave', () => ring.classList.remove('hovering'));
+      });
+
+      document.querySelectorAll('.magnetic-btn').forEach(btn => {
+        if (btn.dataset.magBound) return;
+        btn.dataset.magBound = '1';
+        btn.addEventListener('mousemove', (e) => {
+          const r = btn.getBoundingClientRect();
+          const dx = (e.clientX - r.left - r.width / 2) * 0.22;
+          const dy = (e.clientY - r.top - r.height / 2) * 0.22;
+          btn.style.transform = `translate(${dx}px, ${dy}px)`;
+        });
+        btn.addEventListener('mouseleave', () => { btn.style.transform = 'translate(0, 0)'; });
+      });
+    }
+
+    // =========================================================================
+    // 5. RENDER FLAGSHIP ARENAS + 3D TILT + INTERACTIVE DEMOS IN MODALS
+    // =========================================================================
+    const arenasGrid = document.getElementById('arenas-grid');
+
+    function renderArenas(filter = 'ALL') {
+      const items = filter === 'ALL' ? PROJECTS : PROJECTS.filter(p => p.sector === filter);
+      arenasGrid.innerHTML = items.map(p => `
+        <article onclick="openArenaModal('${p.id}')" class="hud-card tilt-card interactive-el flex cursor-pointer flex-col justify-between rounded-2xl p-6">
+          <div class="spotlight"></div>
+          <div class="relative z-10">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="rounded border px-2 py-0.5 font-mono text-[10px] font-bold ${p.badgeClass}">${p.badge}</span>
+              ${p.demoType ? `<span class="rounded bg-emerald/15 px-2 py-0.5 font-mono text-[10px] text-emerald">&#9679; LIVE SIM</span>` : `<span class="font-mono text-[10px] text-slate-500">2026</span>`}
+            </div>
+            <h3 class="mt-4 font-display text-lg font-bold text-white">${p.title}</h3>
+            <p class="font-mono text-xs text-cyan/90">${p.subtitle}</p>
+            <p class="mt-3 text-sm leading-relaxed text-slate-300">${p.summary}</p>
+          </div>
+          <div class="relative z-10 mt-5">
+            <div class="flex flex-wrap gap-1.5">
+              ${p.stack.slice(0, 4).map(s => `<span class="rounded border border-slate-800 bg-void/80 px-2 py-0.5 font-mono text-[10px] text-slate-400">${s}</span>`).join('')}
+              ${p.stack.length > 4 ? `<span class="rounded border border-slate-800 bg-void/80 px-2 py-0.5 font-mono text-[10px] text-cyan">+${p.stack.length - 4}</span>` : ''}
+            </div>
+            <div class="mt-4 flex items-center justify-between font-mono text-[11px] font-semibold text-cyan">
+              <span>${p.demoType ? 'OPEN SIMULATOR & DOSSIER' : 'INSPECT ARCHITECTURE'}</span>
+              <span>&rarr;</span>
+            </div>
+          </div>
+        </article>
+      `).join('');
+
+      // Attach 3D tilt & spotlight
+      document.querySelectorAll('.tilt-card').forEach(card => {
+        card.addEventListener('mousemove', (e) => {
+          const r = card.getBoundingClientRect();
+          const x = e.clientX - r.left;
+          const y = e.clientY - r.top;
+          card.style.setProperty('--mx', `${x}px`);
+          card.style.setProperty('--my', `${y}px`);
+          const rx = ((y / r.height) - 0.5) * -10;
+          const ry = ((x / r.width) - 0.5) * 10;
+          card.style.transform = `perspective(900px) rotateX(${rx}deg) rotateY(${ry}deg) translateY(-4px)`;
+        });
+        card.addEventListener('mouseleave', () => {
+          card.style.transform = 'perspective(900px) rotateX(0deg) rotateY(0deg) translateY(0)';
+        });
+      });
+
+      bindHoverEffects();
+    }
+
+    document.querySelectorAll('[data-sector-filter]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        sfxClick();
+        document.querySelectorAll('[data-sector-filter]').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        renderArenas(btn.dataset.sectorFilter);
+      });
+    });
+
+    function buildInteractiveDemoHTML(type) {
+      if (type === 'domino') {
+        return `
+          <div class="mt-6 rounded-xl border border-cyan/35 bg-void/80 p-5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="font-mono text-xs font-bold text-amber">&#9889; MINI CAUSAL CASCADE SIMULATOR</div>
+              <div class="flex gap-2">
+                <button onclick="triggerDominoCascade()" class="interactive-el rounded-lg border border-red-400/60 bg-red-500/20 px-3 py-1 font-mono text-[11px] font-bold text-red-200 hover:bg-red-500/35">TRIGGER PORT DISRUPTION</button>
+                <button onclick="resetDominoCascade()" class="interactive-el rounded-lg border border-slate-700 px-3 py-1 font-mono text-[11px] text-slate-300 hover:border-cyan">RESET</button>
+              </div>
+            </div>
+            <div class="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4 font-mono text-[11px]">
+              <div id="dom-0" class="rounded-lg border border-cyan/30 bg-panel p-3 text-center text-cyan transition-all">Suez / Port Hub<br/><span class="text-[10px] opacity-70">ORIGIN</span></div>
+              <div id="dom-1" class="rounded-lg border border-slate-700 bg-panel p-3 text-center text-slate-300 transition-all">Freight Lead Time<br/><span class="text-[10px] opacity-70">+14 DAYS</span></div>
+              <div id="dom-2" class="rounded-lg border border-slate-700 bg-panel p-3 text-center text-slate-300 transition-all">Factory Inventory<br/><span class="text-[10px] opacity-70">BUFFER LOW</span></div>
+              <div id="dom-3" class="rounded-lg border border-slate-700 bg-panel p-3 text-center text-slate-300 transition-all">Retail Price Spike<br/><span class="text-[10px] opacity-70">DOWNSTREAM</span></div>
+            </div>
+            <div id="dom-log" class="mt-3 font-mono text-[11px] text-slate-400">Status: Graph nominal. Click Trigger to propagate NOTEARS causal shock.</div>
+          </div>
+        `;
+      }
+      if (type === 'fraud') {
+        return `
+          <div class="mt-6 rounded-xl border border-amber/35 bg-void/80 p-5">
+            <div class="font-mono text-xs font-bold text-amber">&#128737; INTERACTIVE THRESHOLD SIMULATOR (SYNTHETIC)</div>
+            <div class="mt-3 flex items-center gap-4">
+              <span class="font-mono text-xs text-slate-300">Score Cutoff:</span>
+              <input id="fraud-slider" type="range" min="10" max="98" value="72" oninput="updateFraudSim(this.value)" class="flex-1 accent-cyan" />
+              <span id="fraud-cutoff" class="font-mono text-sm font-bold text-cyan">0.72</span>
+            </div>
+            <div class="mt-4 grid grid-cols-3 gap-3 font-mono text-center">
+              <div class="rounded-lg border border-slate-800 bg-panel p-2.5"><div class="text-[10px] text-slate-400">ALERTS</div><div id="fraud-alerts" class="text-base font-bold text-amber">1,420</div></div>
+              <div class="rounded-lg border border-slate-800 bg-panel p-2.5"><div class="text-[10px] text-slate-400">EST. PRECISION</div><div id="fraud-prec" class="text-base font-bold text-emerald">99.1%</div></div>
+              <div class="rounded-lg border border-slate-800 bg-panel p-2.5"><div class="text-[10px] text-slate-400">EST. RECALL</div><div id="fraud-rec" class="text-base font-bold text-cyan">94.8%</div></div>
+            </div>
+          </div>
+        `;
+      }
+      if (type === 'green') {
+        return `
+          <div class="mt-6 rounded-xl border border-emerald/35 bg-void/80 p-5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="font-mono text-xs font-bold text-emerald">&#9851; OPENENV FLEET STEP SIMULATOR</div>
+              <div class="flex gap-2">
+                <button onclick="stepGreenFleet('EV')" class="interactive-el rounded-lg border border-emerald/60 bg-emerald/15 px-3 py-1 font-mono text-[11px] font-bold text-emerald hover:bg-emerald/30">STEP: EV VAN</button>
+                <button onclick="stepGreenFleet('DIESEL')" class="interactive-el rounded-lg border border-amber/60 bg-amber/15 px-3 py-1 font-mono text-[11px] font-bold text-amber hover:bg-amber/30">STEP: DIESEL</button>
+                <button onclick="resetGreenFleet()" class="interactive-el rounded-lg border border-slate-700 px-3 py-1 font-mono text-[11px] text-slate-300">RESET</button>
+              </div>
+            </div>
+            <div class="mt-4 grid grid-cols-3 gap-3 font-mono text-center">
+              <div class="rounded-lg border border-slate-800 bg-panel p-2.5"><div class="text-[10px] text-slate-400">EV BATTERY</div><div id="green-bat" class="text-base font-bold text-emerald">100%</div></div>
+              <div class="rounded-lg border border-slate-800 bg-panel p-2.5"><div class="text-[10px] text-slate-400">CO₂ PENALTY</div><div id="green-co2" class="text-base font-bold text-amber">0.0 kg</div></div>
+              <div class="rounded-lg border border-slate-800 bg-panel p-2.5"><div class="text-[10px] text-slate-400">DELIVERIES</div><div id="green-del" class="text-base font-bold text-cyan">0 / 5</div></div>
+            </div>
+          </div>
+        `;
+      }
+      return '';
+    }
+
+    // Mini Demo Logic
+    function triggerDominoCascade() {
+      sfxClick();
+      const log = document.getElementById('dom-log');
+      [0, 1, 2, 3].forEach((idx) => {
+        setTimeout(() => {
+          const el = document.getElementById(`dom-${idx}`);
+          if (el) el.classList.add('node-hit');
+          if (log) log.textContent = `Step ${idx + 1}/4: Disruption shockwave propagated to node #${idx + 1}...`;
+        }, idx * 280);
+      });
+    }
+    function resetDominoCascade() {
+      [0, 1, 2, 3].forEach(idx => document.getElementById(`dom-${idx}`)?.classList.remove('node-hit'));
+      const log = document.getElementById('dom-log');
+      if (log) log.textContent = 'Status: Graph nominal. Click Trigger to propagate NOTEARS causal shock.';
+    }
+    function updateFraudSim(val) {
+      const c = val / 100;
+      document.getElementById('fraud-cutoff').textContent = c.toFixed(2);
+      const alerts = Math.round(5200 * Math.pow(1 - c, 1.45) + 180);
+      const prec = Math.min(99.9, 82 + c * 18.2).toFixed(1);
+      const rec = Math.max(42, 99.6 - Math.pow(c, 2.2) * 32).toFixed(1);
+      document.getElementById('fraud-alerts').textContent = alerts.toLocaleString();
+      document.getElementById('fraud-prec').textContent = `${prec}%`;
+      document.getElementById('fraud-rec').textContent = `${rec}%`;
+    }
+    let gBat = 100, gCo2 = 0, gDel = 0;
+    function stepGreenFleet(mode) {
+      if (gDel >= 5) return;
+      sfxClick();
+      if (mode === 'EV' && gBat >= 25) { gBat -= 25; gCo2 += 0.4; }
+      else { gCo2 += 6.2; }
+      gDel += 1;
+      document.getElementById('green-bat').textContent = `${gBat}%`;
+      document.getElementById('green-co2').textContent = `${gCo2.toFixed(1)} kg`;
+      document.getElementById('green-del').textContent = `${gDel} / 5`;
+    }
+    function resetGreenFleet() {
+      gBat = 100; gCo2 = 0; gDel = 0;
+      document.getElementById('green-bat').textContent = '100%';
+      document.getElementById('green-co2').textContent = '0.0 kg';
+      document.getElementById('green-del').textContent = '0 / 5';
+    }
+
+    const arenaModal = document.getElementById('arena-modal');
+    function openArenaModal(id) {
+      sfxClick();
+      const p = PROJECTS.find(x => x.id === id);
+      if (!p) return;
+      document.getElementById('arena-modal-body').innerHTML = `
+        <span class="inline-block rounded border px-2.5 py-0.5 font-mono text-[10px] font-bold ${p.badgeClass}">${p.badge}</span>
+        <h3 class="mt-3 font-display text-2xl font-black text-white sm:text-3xl">${p.title}</h3>
+        <p class="mt-1 font-mono text-sm text-cyan">${p.subtitle}</p>
+        <p class="mt-3 text-sm text-slate-300 sm:text-base">${p.summary}</p>
+        <div class="mt-5">
+          <div class="font-mono text-[11px] font-bold uppercase tracking-widest text-amber">// KEY ARCHITECTURE</div>
+          <ul class="mt-2 space-y-1.5 text-sm text-slate-300">
+            ${p.highlights.map(h => `<li class="flex items-start gap-2"><span class="text-cyan">&gt;</span><span>${h}</span></li>`).join('')}
+          </ul>
+        </div>
+        <div class="mt-5 flex flex-wrap gap-2">
+          ${p.stack.map(s => `<span class="rounded-lg border border-cyan/30 bg-cyan/10 px-2.5 py-1 font-mono text-xs text-cyan">${s}</span>`).join('')}
+        </div>
+        ${(p.links && p.links.length) ? `
+          <div class="mt-6 flex flex-wrap gap-3">
+            ${p.links.map(l => {
+              const styles = {
+                cyan: 'border-cyan/60 bg-cyan/15 text-cyan hover:bg-cyan hover:text-void',
+                emerald: 'border-emerald/60 bg-emerald/15 text-emerald hover:bg-emerald hover:text-void',
+                violet: 'border-violet/70 bg-violet/20 text-purple-100 hover:border-amber hover:text-amber',
+                amber: 'border-amber/60 bg-amber/15 text-amber hover:bg-amber hover:text-void',
+                slate: 'border-slate-700 bg-panel text-slate-200 hover:border-cyan hover:text-cyan'
+              };
+              return `<a href="${l.url}" target="_blank" rel="noopener noreferrer" class="interactive-el inline-flex items-center gap-1.5 rounded-xl border px-4 py-2 font-mono text-xs font-bold transition ${styles[l.style] || styles.slate}">${l.label} &nearr;</a>`;
+            }).join('')}
+          </div>
+        ` : ''}
+        ${buildInteractiveDemoHTML(p.demoType)}
+      `;
+      arenaModal.classList.remove('hidden');
+      arenaModal.classList.add('flex');
+      document.body.style.overflow = 'hidden';
+      bindHoverEffects();
+    }
+    function closeArenaModal() {
+      arenaModal.classList.add('hidden');
+      arenaModal.classList.remove('flex');
+      document.body.style.overflow = '';
+    }
+    arenaModal.addEventListener('click', (e) => { if (e.target === arenaModal) closeArenaModal(); });
+
+    // =========================================================================
+    // 6. SKILL CONSTELLATION
+    // =========================================================================
+    const domainsEl = document.getElementById('skill-domains');
+    function selectDomain(id) {
+      const d = SKILL_DOMAINS.find(x => x.id === id);
+      if (!d) return;
+      document.querySelectorAll('.domain-btn').forEach(b => {
+        const active = b.dataset.domain === id;
+        b.classList.toggle('border-cyan', active);
+        b.classList.toggle('bg-cyan/15', active);
+        b.classList.toggle('text-cyan', active);
+      });
+      document.getElementById('active-domain-tag').textContent = `DOMAIN // ${d.label.toUpperCase()}`;
+      document.getElementById('active-domain-count').textContent = `${d.skills.length} NODES`;
+      document.getElementById('active-domain-title').textContent = d.title;
+      document.getElementById('active-domain-desc').textContent = d.desc;
+      document.getElementById('active-domain-skills').innerHTML = d.skills.map(s => `<span class="rounded-lg border border-cyan/35 bg-void px-3 py-1.5 font-mono text-xs text-slate-100 hover:border-amber hover:text-amber transition">${s}</span>`).join('');
+      document.getElementById('active-domain-projects').innerHTML = d.projects.map(pr => `<span class="rounded-lg border border-violet/45 bg-violet/15 px-3 py-1 font-mono text-xs text-purple-200">${pr}</span>`).join('');
+    }
+    domainsEl.innerHTML = SKILL_DOMAINS.map(d => `
+      <button data-domain="${d.id}" onclick="sfxClick(); selectDomain('${d.id}')" class="domain-btn interactive-el flex items-center justify-between rounded-xl border border-slate-800 bg-panel/80 px-4 py-3.5 text-left font-mono text-xs font-semibold text-slate-300 hover:border-cyan transition">
+        <span>${d.label}</span>
+        <span class="text-[10px] opacity-70">${d.skills.length}</span>
+      </button>
+    `).join('');
+    selectDomain('ai');
+
+    // =========================================================================
+    // 7. MISSION LOG TIMELINE
+    // =========================================================================
+    const colorMap = {
+      cyan: 'border-cyan text-cyan shadow-[0_0_12px_rgba(0,240,255,0.6)]',
+      amber: 'border-amber text-amber shadow-[0_0_12px_rgba(255,184,0,0.6)]',
+      emerald: 'border-emerald text-emerald shadow-[0_0_12px_rgba(0,255,136,0.6)]',
+      violet: 'border-violet text-purple-300 shadow-[0_0_12px_rgba(139,92,246,0.6)]'
+    };
+    document.getElementById('timeline-container').innerHTML = TIMELINE.map(t => `
+      <div class="relative">
+        <span class="absolute -left-[37px] sm:-left-[45px] top-2 h-4 w-4 rounded-full border-2 bg-void ${colorMap[t.color]}"></span>
+        <div class="hud-card rounded-2xl p-5 sm:p-6">
+          <div class="flex flex-wrap items-center gap-2 font-mono text-[11px]">
+            <span class="font-bold text-cyan">${t.date}</span>
+            <span class="rounded border border-slate-700 bg-void px-2 py-0.5 text-[10px] text-amber">${t.tag}</span>
+          </div>
+          <h3 class="mt-2 font-display text-lg font-bold text-white">${t.title}</h3>
+          <div class="font-mono text-xs text-slate-400">${t.org}</div>
+          <p class="mt-2 text-sm text-slate-300">${t.desc}</p>
+        </div>
+      </div>
+    `).join('');
+
+    // =========================================================================
+    // 8. HACKER CLI TERMINAL (EMBEDDED + MODAL)
+    // =========================================================================
+    function createTerminalHTML(prefix) {
+      return `
+        <div class="hud-card overflow-hidden rounded-2xl border border-cyan/35">
+          <div class="flex items-center justify-between border-b border-cyan/20 bg-void/90 px-4 py-2.5">
+            <div class="flex items-center gap-2">
+              <span class="h-2.5 w-2.5 rounded-full bg-red-500"></span>
+              <span class="h-2.5 w-2.5 rounded-full bg-amber"></span>
+              <span class="h-2.5 w-2.5 rounded-full bg-emerald"></span>
+              <span class="ml-2 font-mono text-xs text-slate-400">samriddhi@kgp-shell:~</span>
+            </div>
+            <span class="font-mono text-[10px] text-cyan">INTERACTIVE v2.6</span>
+          </div>
+          <div class="flex flex-wrap gap-1.5 border-b border-slate-800 bg-panel/80 px-4 py-2 font-mono text-[11px]">
+            ${['help','whoami','projects','skills','education','awards','contact','matrix','sudo hire','clear'].map(c => `
+              <button type="button" onclick="execTermCmd('${prefix}', '${c}')" class="interactive-el rounded border border-slate-700 bg-void px-2 py-0.5 ${c==='sudo hire' ? 'text-amber border-amber/40' : c==='matrix' ? 'text-emerald border-emerald/40' : 'text-cyan'} hover:border-cyan">${c}</button>
+            `).join('')}
+          </div>
+          <div id="${prefix}-out" class="h-64 overflow-y-auto bg-void/95 p-4 font-mono text-xs leading-relaxed text-slate-300 space-y-1.5">
+            <div class="text-emerald">SAMRIDDHI.OS Neural Shell ready. Type <span class="text-cyan">help</span> or click a chip above.</div>
+          </div>
+          <form onsubmit="event.preventDefault(); const i=document.getElementById('${prefix}-in'); execTermCmd('${prefix}', i.value); i.value='';" class="flex items-center gap-2 border-t border-cyan/20 bg-void px-4 py-3 font-mono text-xs sm:text-sm">
+            <span class="shrink-0 text-emerald">guest@samriddhi:~$</span>
+            <input id="${prefix}-in" type="text" autocomplete="off" spellcheck="false" placeholder="type help, matrix, sudo hire..." class="w-full bg-transparent text-white placeholder-slate-600 focus:outline-none" />
+          </form>
+        </div>
+      `;
+    }
+    document.getElementById('embedded-terminal-mount').innerHTML = createTerminalHTML('emb');
+    document.getElementById('modal-terminal-mount').innerHTML = createTerminalHTML('mod');
+
+    const termHistory = [];
+    let histIdx = -1;
+
+    function execTermCmd(prefix, raw) {
+      const cmd = raw.trim().toLowerCase();
+      if (!cmd) return;
+      sfxClick();
+      termHistory.unshift(cmd);
+      histIdx = -1;
+      const out = document.getElementById(`${prefix}-out`);
+      if (cmd === 'clear') { out.innerHTML = ''; return; }
+      if (cmd === 'exit') { closeTerminalModal(); return; }
+
+      out.innerHTML += `<div><span class="text-emerald">guest@samriddhi:~$</span> <span class="text-white">${cmd}</span></div>`;
+      let reply = '';
+      if (cmd === 'help') {
+        reply = `<div class="text-cyan">Commands:</div><div>whoami, projects, skills, education, awards, contact, sound, matrix, <span class="text-amber">sudo hire</span>, clear, exit</div>`;
+      } else if (cmd === 'whoami') {
+        reply = `Samriddhi Bhowmik — Dual-degree CS undergrad (BITS Pilani 9.30/10 &amp; Scaler School of Technology). Building AI/ML, Causal RL, Voice AI, and Full-Stack systems.`;
+      } else if (cmd === 'projects') {
+        reply = PROJECTS.map((p,i) => `<div>[${i+1}] <span class="text-white font-bold">${p.title}</span> — ${p.subtitle}</div>`).join('');
+      } else if (cmd === 'skills') {
+        reply = `Python, JS, Java, SQL | React, FastAPI, Flask, Node, Express | LightGBM, SHAP, NOTEARS, GRPO, Speech AI | MongoDB, SQLite, Docker`;
+      } else if (cmd === 'education') {
+        reply = `BITS Pilani B.Sc. (Hons.) CS (2025–2028, CGPA 9.30) | Scaler School of Technology CS &amp; AI (2025–2029)`;
+      } else if (cmd === 'awards') {
+        reply = `Grand Finalist — Meta PyTorch OpenEnv Hackathon 2026 | Kaggle Scaler CML 0.9365 ROC-AUC | 2x Bharatanatyam Winner`;
+      } else if (cmd === 'contact') {
+        reply = `Email: <a href="mailto:bhowmik.medha@gmail.com" class="text-cyan underline">bhowmik.medha@gmail.com</a> | Phone: <a href="tel:+917501720750" class="text-emerald underline">+91-7501720750</a> | LinkedIn: <a href="https://www.linkedin.com/in/samriddhi-bhowmik-1079a8368" target="_blank" rel="noopener noreferrer" class="text-purple-300 underline">/in/samriddhi-bhowmik-1079a8368</a> | GitHub: <a href="https://github.com/Sam-03-netizen" target="_blank" rel="noopener noreferrer" class="text-amber underline">Sam-03-netizen</a>`;
+      } else if (cmd === 'sound') {
+        const on = toggleSFX();
+        reply = `Web Audio SFX is now ${on ? 'ENABLED' : 'MUTED'}.`;
+      } else if (cmd === 'matrix') {
+        toggleMatrix();
+        reply = `<span class="text-emerald">Matrix rain overdrive toggled.</span>`;
+      } else if (cmd === 'sudo hire') {
+        fireConfetti();
+        reply = `<div class="rounded border border-amber/50 bg-amber/10 p-2 text-amber font-bold">[ACCESS GRANTED] Recruiter Dossier Unlocked!</div><div>Ready for 2027 AI/ML &amp; SWE internships. Reach out: <span class="text-cyan">bhowmik.medha@gmail.com</span> | <span class="text-emerald">+91-7501720750</span></div>`;
+      } else {
+        reply = `<span class="text-red-400">Unknown command:</span> ${cmd}. Type <span class="text-cyan">help</span>.`;
+      }
+      out.innerHTML += `<div class="pl-2 border-l border-slate-800 pb-1.5">${reply}</div>`;
+      out.scrollTop = out.scrollHeight;
+    }
+
+    ['emb-in', 'mod-in'].forEach(id => {
+      document.getElementById(id).addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowUp' && termHistory.length) {
+          histIdx = Math.min(histIdx + 1, termHistory.length - 1);
+          e.target.value = termHistory[histIdx];
+        } else if (e.key === 'ArrowDown') {
+          histIdx = Math.max(histIdx - 1, -1);
+          e.target.value = histIdx >= 0 ? termHistory[histIdx] : '';
+        }
+      });
+    });
+
+    const termModal = document.getElementById('terminal-modal');
+    function openTerminalModal() {
+      sfxClick();
+      termModal.classList.remove('hidden');
+      termModal.classList.add('flex');
+      setTimeout(() => document.getElementById('mod-in').focus(), 80);
+    }
+    function closeTerminalModal() {
+      termModal.classList.add('hidden');
+      termModal.classList.remove('flex');
+    }
+    termModal.addEventListener('click', (e) => { if (e.target === termModal) closeTerminalModal(); });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        finishBoot();
+        closeArenaModal();
+        closeTerminalModal();
+      }
+    });
+
+    // =========================================================================
+    // 9. TYPEWRITER, IST CLOCK, SECTOR OBSERVER, TOAST & CLIPBOARD
+    // =========================================================================
+    const phrases = [
+      'Applied AI & ML Systems',
+      'Full-Stack & Voice AI Builder',
+      'BITS Pilani (9.30) x Scaler School of Technology',
+      'OpenEnv Grand Finalist'
+    ];
+    let pIdx = 0, cIdx = 0, del = false;
+    function cycleTypewriter() {
+      const target = document.getElementById('typewriter-text');
+      const cur = phrases[pIdx];
+      target.textContent = cur.slice(0, cIdx);
+      if (!del && cIdx === cur.length) { del = true; setTimeout(cycleTypewriter, 1300); return; }
+      if (del && cIdx === 0) { del = false; pIdx = (pIdx + 1) % phrases.length; }
+      cIdx += del ? -1 : 1;
+      setTimeout(cycleTypewriter, del ? 28 : 55);
+    }
+    cycleTypewriter();
+
+    function updateClock() {
+      const ist = new Date().toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour12: false });
+      document.getElementById('ist-clock').textContent = `${ist} IST`;
+    }
+    updateClock(); setInterval(updateClock, 1000);
+
+    const revObs = new IntersectionObserver(entries => {
+      entries.forEach(en => { if (en.isIntersecting) en.target.classList.add('visible'); });
+    }, { threshold: 0.1 });
+    document.querySelectorAll('.reveal').forEach(el => revObs.observe(el));
+
+    const secObs = new IntersectionObserver(entries => {
+      entries.forEach(en => {
+        if (en.isIntersecting) document.getElementById('active-sector').textContent = en.target.dataset.sector;
+      });
+    }, { threshold: 0.35 });
+    document.querySelectorAll('[data-sector]').forEach(el => secObs.observe(el));
+
+    let toastT;
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = msg;
+      t.classList.remove('translate-y-20', 'opacity-0');
+      clearTimeout(toastT);
+      toastT = setTimeout(() => t.classList.add('translate-y-20', 'opacity-0'), 2400);
+    }
+    function copyToClipboard(text, msg) {
+      sfxClick();
+      const ta = document.createElement('textarea');
+      ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); showToast(msg); } catch (e) { showToast('Copied manually'); }
+      document.body.removeChild(ta);
+    }
+
+    // =========================================================================
+    // 10. ORBITAL STARFIELD CANVAS + CLICK SHOCKWAVE PULSE
+    // =========================================================================
+    const orbCanvas = document.getElementById('orbital-canvas');
+    const oCtx = orbCanvas.getContext('2d');
+    let ow, oh, nodes = [], pulses = [];
+    const mouse = { x: -999, y: -999 };
+
+    function resizeOrbital() {
+      ow = orbCanvas.width = window.innerWidth;
+      oh = orbCanvas.height = window.innerHeight;
+      const count = Math.min(Math.floor((ow * oh) / 16000), 95);
+      nodes = Array.from({ length: count }, () => ({
+        x: Math.random() * ow, y: Math.random() * oh,
+        vx: (Math.random() - 0.5) * 0.45, vy: (Math.random() - 0.5) * 0.45,
+        r: Math.random() * 1.8 + 0.8,
+        c: Math.random() > 0.35 ? '#00f0ff' : (Math.random() > 0.5 ? '#8b5cf6' : '#ffb800')
+      }));
+    }
+    window.addEventListener('resize', resizeOrbital);
+    window.addEventListener('mousemove', e => { mouse.x = e.clientX; mouse.y = e.clientY; });
+    window.addEventListener('click', e => {
+      if (e.target.closest('button, a, input, #arena-modal > div, #terminal-modal > div')) return;
+      pulses.push({ x: e.clientX, y: e.clientY, r: 6, alpha: 0.9 });
+      playTone(300, 110, 0.22, 'sine', 0.03);
+    });
+
+    function animateOrbital() {
+      oCtx.clearRect(0, 0, ow, oh);
+
+      // Update & draw shockwave pulses
+      for (let i = pulses.length - 1; i >= 0; i--) {
+        const pl = pulses[i];
+        pl.r += 7;
+        pl.alpha -= 0.022;
+        if (pl.alpha <= 0) { pulses.splice(i, 1); continue; }
+        oCtx.beginPath();
+        oCtx.arc(pl.x, pl.y, pl.r, 0, Math.PI * 2);
+        oCtx.strokeStyle = `rgba(0, 240, 255, ${pl.alpha})`;
+        oCtx.lineWidth = 1.6;
+        oCtx.stroke();
+      }
+
+      // Draw orbital particles & links
+      for (let i = 0; i < nodes.length; i++) {
+        const n = nodes[i];
+        n.x += n.vx; n.y += n.vy;
+        if (n.x < 0 || n.x > ow) n.vx *= -1;
+        if (n.y < 0 || n.y > oh) n.vy *= -1;
+
+        const dm = Math.hypot(mouse.x - n.x, mouse.y - n.y);
+        if (dm < 170) {
+          oCtx.beginPath();
+          oCtx.moveTo(n.x, n.y); oCtx.lineTo(mouse.x, mouse.y);
+          oCtx.strokeStyle = `rgba(0, 240, 255, ${(1 - dm / 170) * 0.35})`;
+          oCtx.lineWidth = 0.8; oCtx.stroke();
+        }
+        oCtx.beginPath();
+        oCtx.arc(n.x, n.y, n.r, 0, Math.PI * 2);
+        oCtx.fillStyle = n.c; oCtx.fill();
+
+        for (let j = i + 1; j < nodes.length; j++) {
+          const m = nodes[j];
+          const d = Math.hypot(n.x - m.x, n.y - m.y);
+          if (d < 125) {
+            oCtx.beginPath();
+            oCtx.moveTo(n.x, n.y); oCtx.lineTo(m.x, m.y);
+            oCtx.strokeStyle = `rgba(139, 92, 246, ${(1 - d / 125) * 0.16})`;
+            oCtx.lineWidth = 0.6; oCtx.stroke();
+          }
+        }
+      }
+      requestAnimationFrame(animateOrbital);
+    }
+
+    // =========================================================================
+    // 11. MATRIX RAIN OVERDRIVE & CONFETTI BURST
+    // =========================================================================
+    const mCanvas = document.getElementById('matrix-canvas');
+    const mCtx = mCanvas.getContext('2d');
+    let matrixOn = false, matrixTimer = null, drops = [];
+    function toggleMatrix() {
+      matrixOn = !matrixOn;
+      mCanvas.classList.toggle('active', matrixOn);
+      if (matrixOn) {
+        mCanvas.width = window.innerWidth; mCanvas.height = window.innerHeight;
+        drops = Array(Math.floor(mCanvas.width / 16)).fill(1);
+        matrixTimer = setInterval(() => {
+          mCtx.fillStyle = 'rgba(3,5,10,0.08)';
+          mCtx.fillRect(0, 0, mCanvas.width, mCanvas.height);
+          mCtx.fillStyle = '#00ff88'; mCtx.font = '14px JetBrains Mono';
+          drops.forEach((y, i) => {
+            const ch = String.fromCharCode(0x30A0 + Math.random() * 96);
+            mCtx.fillText(ch, i * 16, y * 16);
+            if (y * 16 > mCanvas.height && Math.random() > 0.975) drops[i] = 0;
+            drops[i]++;
+          });
+        }, 45);
+      } else {
+        clearInterval(matrixTimer);
+        mCtx.clearRect(0, 0, mCanvas.width, mCanvas.height);
+      }
+    }
+
+    const cCanvas = document.getElementById('confetti-canvas');
+    const cCtx = cCanvas.getContext('2d');
+    let confetti = [];
+    function fireConfetti() {
+      cCanvas.width = window.innerWidth; cCanvas.height = window.innerHeight;
+      confetti = Array.from({ length: 120 }, () => ({
+        x: cCanvas.width / 2, y: cCanvas.height / 2,
+        vx: (Math.random() - 0.5) * 14, vy: (Math.random() - 0.7) * 14,
+        s: Math.random() * 6 + 3, life: 90,
+        c: ['#00f0ff', '#ffb800', '#00ff88', '#8b5cf6'][Math.floor(Math.random() * 4)]
+      }));
+      playTone(440, 880, 0.25, 'triangle', 0.05);
+      requestAnimationFrame(drawConfetti);
+    }
+    function drawConfetti() {
+      cCtx.clearRect(0, 0, cCanvas.width, cCanvas.height);
+      confetti = confetti.filter(p => p.life > 0);
+      confetti.forEach(p => {
+        p.x += p.vx; p.y += p.vy; p.vy += 0.3; p.life--;
+        cCtx.fillStyle = p.c;
+        cCtx.fillRect(p.x, p.y, p.s, p.s);
+      });
+      if (confetti.length) requestAnimationFrame(drawConfetti);
+    }
+
+    // Boot everything on load
+    window.addEventListener('load', () => {
+      resizeOrbital();
+      animateOrbital();
+      renderArenas('ALL');
+      bindHoverEffects();
+    });
+  </script>
+</body>
+</html>
